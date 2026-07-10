@@ -2,6 +2,8 @@
 
 **BurgerQuality** é um protótipo de software integrado para controle de estoque, caixa, comanda por mesas e precificação inteligente para hamburguerias, desenvolvido como trabalho acadêmico de **Gestão da Qualidade de Software** baseado na norma **ISO/IEC 25010** (Modelo de Qualidade de Produto de Software).
 
+**Desenvolvido por:** Jamilly Santos de Lima, Maria Rafaela Nunes da Silva e John Wesley
+
 A aplicação foi desenvolvida seguindo os princípios de *Single Page Application* (SPA) estática utilizando tecnologias web puras (HTML5, CSS3, ES6) e persistência de dados no `localStorage` do navegador para simular um banco de dados real.
 
 ---
