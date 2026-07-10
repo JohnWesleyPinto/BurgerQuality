@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BurgerQuality - Gestão Avançada de Hamburgueria</title>
+    <meta name="description" content="Sistema de gestão e qualidade ISO/IEC 25010 com dashboard, controle de comanda por mesas, controle de acesso e produção de molhos.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- LOGIN OVERLAY MODAL -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card card card-glass">
+            <div class="login-brand">
+                <span class="login-logo">🍔</span>
+                <h2>BurgerQuality Login</h2>
+                <p>Selecione seu perfil e digite seu PIN para acessar o terminal.</p>
+            </div>
+            
+            <form id="form-login" onsubmit="loginUser(event)" class="form-layout">
+                <div class="form-group">
+                    <label for="login-username">Selecione o Usuário</label>
+                    <select id="login-username" required>
+                        <!-- Dynamic list of registered users -->
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="login-pin">PIN de Acesso</label>
+                    <input type="password" id="login-pin" required placeholder="Digite seu PIN (Ex: 123)" maxlength="10">
+                </div>
+                
+                <div id="login-error-msg" class="login-error hidden">
+                    ⚠️ PIN incorreto! Tente novamente.
+                </div>
+                
+                <button type="submit" class="btn btn-accent btn-full btn-large">🔑 Entrar no Sistema</button>
+            </form>
+            
+            <div class="login-helper-hints">
+                <p>💡 <strong>PINs Padrão para Teste:</strong></p>
+                <p>Gerente: <code>123</code> | Garçom: <code>111</code> | Caixa: <code>222</code> | Chapeiro: <code>333</code></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-icon">🍔</span>
+                <div class="brand-text">
+                    <h1>BurgerQuality</h1>
+                    <span class="badge badge-accent">ISO/IEC 25010</span>
+                </div>
+            </div>
+            
+            <div class="logged-user-indicator">
+                <span class="user-avatar">👤</span>
+                <div class="user-details">
+                    <span class="user-name-title" id="logged-user-name">Usuário</span>
+                    <span class="user-role-badge" id="logged-user-role">Cargo</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu" id="sidebar-nav-menu">
+                <button id="btn-gerente" class="nav-item active" onclick="switchTab('gerente')">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">Dashboard (Gerente)</span>
+                </button>
+                <button id="btn-cardapio" class="nav-item" onclick="switchTab('cardapio')">
+                    <span class="nav-icon">📖</span>
+                    <span class="nav-label">Cardápio</span>
+                </button>
+                <button id="btn-garcom" class="nav-item" onclick="switchTab('garcom')">
+                    <span class="nav-icon">💁‍♂️</span>
+                    <span class="nav-label">Garçom (Mesa)</span>
+                </button>
+                <button id="btn-caixa" class="nav-item" onclick="switchTab('caixa')">
+                    <span class="nav-icon">🛒</span>
+                    <span class="nav-label">Caixa (Pagamento)</span>
+                    <span id="badge-caixa-alert" class="nav-badge alert-hidden">!</span>
+                </button>
+                <button id="btn-chapeiro" class="nav-item" onclick="switchTab('chapeiro')">
+                    <span class="nav-icon">🍳</span>
+                    <span class="nav-label">Chapeiro (Cozinha)</span>
+                    <span id="badge-pedidos-count" class="nav-badge">0</span>
+                </button>
+                <button id="btn-testes" class="nav-item" onclick="switchTab('testes')">
+                    <span class="nav-icon">🧪</span>
+                    <span class="nav-label">Autotestes (QA)</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-status">
+                <div class="status-card">
+                    <div class="status-title">Alertas de Estoque</div>
+                    <div id="sidebar-alert-text" class="status-value text-success">Estoque Ok</div>
+                </div>
+            </div>
+
+            <button class="btn btn-danger btn-full btn-small" id="btn-logout" onclick="logoutUser()" style="margin-bottom: 1rem;">
+                🚪 Sair / Trocar Perfil
+            </button>
+
+            <footer class="sidebar-footer">
+                <p>Garantia de Qualidade</p>
+                <p class="footer-sub">Protótipo ISO/IEC 25010</p>
+            </footer>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="header-title-container">
+                    <h2 id="current-tab-title">Painel de Controle (Gerente)</h2>
+                    <p class="header-subtitle" id="current-tab-subtitle">Resumos financeiros, de estoque e produção de insumos.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary btn-icon" id="btn-reset" onclick="resetDatabase()">
+                        <span>🔄</span> Resetar Banco
+                    </button>
+                    <div class="system-time" id="system-clock">22:18</div>
+                </div>
+            </header>
+
+            <!-- TAB 1: GERENTE (DASHBOARD, INSUMOS & PERMISSÕES) -->
+            <section id="tab-gerente" class="tab-panel active">
+                <!-- Dashboard Overview Section -->
+                <div class="dashboard-kpi-grid">
+                    <div class="kpi-card card card-glass">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-data">
+                            <span class="kpi-title">Faturamento Total</span>
+                            <h3 class="kpi-val" id="dash-faturamento">R$ 0,00</h3>
+                            <div class="kpi-filter-selector">
+                                <button class="btn-filter-pill active" onclick="setDashboardPeriod('dia')">Dia</button>
+                                <button class="btn-filter-pill" onclick="setDashboardPeriod('semana')">Semana</button>
+                                <button class="btn-filter-pill" onclick="setDashboardPeriod('mes')">Mês</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card card card-glass">
+                        <div class="kpi-icon">📦</div>
+                        <div class="kpi-data">
+                            <span class="kpi-title">Valor em Estoque</span>
+                            <h3 class="kpi-val" id="dash-estoque-val">R$ 0,00</h3>
+                            <span class="kpi-sub" id="dash-estoque-count">0 insumos ativos</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card card card-glass">
+                        <div class="kpi-icon">🚨</div>
+                        <div class="kpi-data">
+                            <span class="kpi-title">Insumos Críticos</span>
+                            <h3 class="kpi-val text-danger" id="dash-alertas-count">0</h3>
+                            <span class="kpi-sub text-danger" id="dash-alertas-subtitle">Abaixo do estoque mínimo</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Chart and Critical Alerts Row -->
+                <div class="grid-2-columns section-margin-top">
+                    <!-- Revenue chart -->
+                    <div class="card card-glass">
+                        <div class="card-header">
+                            <h3>📊 Faturamento por Categoria (Vendas Efetuadas)</h3>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-bars-wrapper" id="revenue-chart-bars">
+                                <!-- Dynamic CSS Bars -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Critical Alerts -->
+                    <div class="card card-alert">
+                        <div class="card-header">
+                            <h3 class="text-danger">⚠️ Painel de Alertas Críticos (Estoque)</h3>
+                        </div>
+                        <div class="alert-list" id="critical-alerts-container">
+                            <div class="empty-state text-success">🌱 Nenhum item abaixo do estoque mínimo!</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insumos Control Panel & Molhos Production Panel -->
+                <div class="grid-2-columns section-margin-top">
+                    <!-- Raw Insumos Registration Form -->
+                    <div class="card card-glass">
+                        <div class="card-header">
+                            <h3>📦 Cadastro de Insumos</h3>
+                        </div>
+                        <form id="form-insumo" onsubmit="saveInsumo(event)" class="form-layout">
+                            <input type="hidden" id="insumo-id">
+                            
+                            <div class="form-group">
+                                <label for="insumo-nome">Nome do Ingrediente / Insumo</label>
+                                <input type="text" id="insumo-nome" required placeholder="Ex: Blend de Carne 180g">
+                            </div>
+
+                            <div class="grid-2-fields">
+                                <div class="form-group">
+                                    <label for="insumo-quantidade">Qtd Atual</label>
+                                    <input type="number" id="insumo-quantidade" min="0" step="any" required placeholder="Ex: 50">
+                                </div>
+                                <div class="form-group">
+                                    <label for="insumo-unidade">Unidade</label>
+                                    <select id="insumo-unidade" required>
+                                        <option value="un">un (unidades)</option>
+                                        <option value="kg">kg (quilos)</option>
+                                        <option value="g">g (gramas)</option>
+                                        <option value="ml">ml (mililitros)</option>
+                                        <option value="l">l (litros)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid-2-fields">
+                                <div class="form-group">
+                                    <label for="insumo-minimo">Estoque Mínimo</label>
+                                    <input type="number" id="insumo-minimo" min="0" step="any" required placeholder="Ex: 10">
+                                </div>
+                                <div class="form-group">
+                                    <label for="insumo-custo">Custo Unitário (R$)</label>
+                                    <input type="number" id="insumo-custo" min="0" step="0.001" required placeholder="Ex: 5.00">
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary" id="btn-save-insumo">Salvar Insumo</button>
+                                <button type="button" class="btn btn-secondary" onclick="clearInsumoForm()">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Sauce Production (Produção de Molhos da Casa) -->
+                    <div class="card card-glass">
+                        <div class="card-header">
+                            <h3>🧪 Produção de Molhos da Casa</h3>
+                        </div>
+                        <div class="sauce-production-layout">
+                            <p class="section-description">Produza lotes de molhos artesanais consumindo insumos primários da hamburgueria.</p>
+                            
+                            <form id="form-produzir-molho" onsubmit="produceSauce(event)" class="form-layout">
+                                <div class="form-group">
+                                    <label for="sauce-select">Selecione o Molho para Produção</label>
+                                    <select id="sauce-select" required onchange="updateSauceRecipeDetails()">
+                                        <!-- Dynamic options -->
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="sauce-qty">Quantidade a Produzir (gramas)</label>
+                                    <input type="number" id="sauce-qty" value="1000" min="100" step="100" required oninput="updateSauceRecipeDetails()">
+                                </div>
+
+                                <!-- Live recipe consumption overview -->
+                                <div class="recipe-consumption-box" id="sauce-recipe-consumption">
+                                    <strong>Insumos que serão consumidos:</strong>
+                                    <div class="consumption-list" id="sauce-consumption-list">
+                                        <!-- Dynamic list of ingredients consumed -->
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-accent btn-full">🧑‍🍳 Produzir Lote e Abastecer Estoque</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table of Insumos -->
+                <div class="card card-glass section-margin-top">
+                    <div class="card-header">
+                        <h3>📋 Tabela Geral de Estoque de Insumos</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="table" id="table-insumos">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Qtd Atual</th>
+                                    <th>Est. Mínimo</th>
+                                    <th>Custo Unit.</th>
+                                    <th>Valor Total</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-insumos">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- NEW SECTION: CONTROLE DE USUÁRIOS E PERMISSÕES (RBAC) -->
+                <div class="grid-2-columns section-margin-top">
+                    <!-- Form to add/edit User Permissions -->
+                    <div class="card card-glass">
+                        <div class="card-header">
+                            <h3>👥 Configurar Usuário e Acesso</h3>
+                        </div>
+                        <form id="form-usuario" onsubmit="saveUsuario(event)" class="form-layout">
+                            <input type="hidden" id="usuario-id">
+                            
+                            <div class="grid-2-fields">
+                                <div class="form-group">
+                                    <label for="usuario-nome">Nome Exibido</label>
+                                    <input type="text" id="usuario-nome" required placeholder="Ex: Roberto Caixa">
+                                </div>
+                                <div class="form-group">
+                                    <label for="usuario-cargo">Cargo/Função</label>
+                                    <input type="text" id="usuario-cargo" required placeholder="Ex: Operador Caixa">
+                                </div>
+                            </div>
+                            
+                            <div class="grid-2-fields">
+                                <div class="form-group">
+                                    <label for="usuario-username">Nome de Usuário</label>
+                                    <input type="text" id="usuario-username" required placeholder="Ex: roberto.caixa">
+                                </div>
+                                <div class="form-group">
+                                    <label for="usuario-pin">PIN / Senha de Acesso</label>
+                                    <input type="text" id="usuario-pin" required placeholder="Ex: 555">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Telas Permitidas (Acesso Autenticado)</label>
+                                <div class="permissions-checkbox-grid">
+                                    <label class="permission-check-item">
+                                        <input type="checkbox" name="user_permissions" value="gerente" id="perm-gerente">
+                                        <span>📊 Dashboard (Gerente)</span>
+                                    </label>
+                                    <label class="permission-check-item">
+                                        <input type="checkbox" name="user_permissions" value="cardapio" id="perm-cardapio">
+                                        <span>📖 Cardápio</span>
+                                    </label>
+                                    <label class="permission-check-item">
+                                        <input type="checkbox" name="user_permissions" value="garcom" id="perm-garcom">
+                                        <span>💁‍♂️ Garçom (Mesa)</span>
+                                    </label>
+                                    <label class="permission-check-item">
+                                        <input type="checkbox" name="user_permissions" value="caixa" id="perm-caixa">
+                                        <span>🛒 Caixa (Pagamento)</span>
+                                    </label>
+                                    <label class="permission-check-item">
+                                        <input type="checkbox" name="user_permissions" value="chapeiro" id="perm-chapeiro">
+                                        <span>🍳 Chapeiro (Cozinha)</span>
+                                    </label>
+                                    <label class="permission-check-item">
+                                        <input type="checkbox" name="user_permissions" value="testes" id="perm-testes">
+                                        <span>🧪 Autotestes (QA)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-accent btn-full" id="btn-save-usuario">Salvar Usuário</button>
+                                <button type="button" class="btn btn-secondary" onclick="clearUsuarioForm()">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- List of Registered Users -->
+                    <div class="card card-glass">
+                        <div class="card-header">
+                            <h3>📋 Usuários Cadastrados no Terminal</h3>
+                        </div>
+                        <div class="table-container card-scrollable" style="max-height: 380px;">
+                            <table class="table" id="table-usuarios">
+                                <thead>
+                                    <tr>
+                                        <th>Nome / Cargo</th>
+                                        <th>Username / PIN</th>
+                                        <th>Permissões</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-usuarios">
+                                    <!-- Dynamic registered users -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: CARDAPIO -->
+            <section id="tab-cardapio" class="tab-panel">
+                <div class="grid-3-columns">
+                    <div class="card card-glass card-form-cardapio">
+                        <div class="card-header">
+                            <h3>📖 Cadastrar Item no Cardápio</h3>
+                        </div>
+                        <form id="form-cardapio" onsubmit="saveCardapioItem(event)" class="form-layout">
+                            <input type="hidden" id="cardapio-id">
+                            
+                            <div class="form-group">
+                                <label for="cardapio-nome">Nome do Produto</label>
+                                <input type="text" id="cardapio-nome" required placeholder="Ex: Classic Burguer 180g">
+                            </div>
+
+                            <div class="grid-2-fields">
+                                <div class="form-group">
+                                    <label for="cardapio-categoria">Categoria</label>
+                                    <select id="cardapio-categoria" required onchange="toggleCardapioRecipeFields()">
+                                        <option value="Hambúrguer">🍔 Hambúrguer</option>
+                                        <option value="Bebida">🥤 Bebida (Latas)</option>
+                                        <option value="Batata">🍟 Batata Frita</option>
+                                        <option value="Molho da Casa">🍯 Molho Extra (Casa)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cardapio-preco">Preço Manual (R$)</label>
+                                    <input type="number" id="cardapio-preco" min="0" step="0.01" placeholder="Deixe vazio para Sugerido">
+                                </div>
+                            </div>
+
+                            <div class="form-group" id="cardapio-recipe-section">
+                                <label>Ficha Técnica (Ingredientes e Gramatura/Qtd)</label>
+                                <div class="ingredients-selector-container" id="ingredients-cardapio-selector">
+                                    <!-- Dynamic checkboxes + qty -->
+                                </div>
+                            </div>
+
+                            <div class="form-group hidden" id="cardapio-simple-binder-section">
+                                <label for="cardapio-insumo-vinculado">Insumo de Estoque Vinculado</label>
+                                <select id="cardapio-insumo-vinculado">
+                                    <!-- Dynamic list of insumos -->
+                                </select>
+                            </div>
+
+                            <div class="pricing-panel">
+                                <div class="pricing-row">
+                                    <span>Custo Estimado (CMV):</span>
+                                    <span class="price-val" id="cardapio-calc-cmv">R$ 0,00</span>
+                                </div>
+                                <div class="pricing-row highlight">
+                                    <span>Preço Sugerido (CMV / 0.30):</span>
+                                    <span class="price-val" id="cardapio-calc-sugerido">R$ 0,00</span>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-accent btn-full" id="btn-save-cardapio">Cadastrar no Cardápio</button>
+                        </form>
+                    </div>
+
+                    <div class="grid-column-span-2 card card-glass">
+                        <div class="card-header">
+                            <h3>📋 Cardápio Cadastrado ( Hamburgueria )</h3>
+                        </div>
+                        <div class="table-container">
+                            <table class="table" id="table-cardapio">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Categoria</th>
+                                        <th>Ficha Técnica / Vínculo</th>
+                                        <th>Custo (CMV)</th>
+                                        <th>Preço Venda</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-cardapio">
+                                    <!-- Dynamic menu items -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: GARÇOM -->
+            <section id="tab-garcom" class="tab-panel">
+                <div class="grid-waiter-dashboard">
+                    <div class="tables-grid-section">
+                        <h3 class="section-title">💁‍♂️ Selecione a Mesa</h3>
+                        <div class="tables-grid" id="tables-waiter-grid">
+                            <!-- Dynamic mesas -->
+                        </div>
+                    </div>
+
+                    <div class="comanda-panel-section">
+                        <div class="card card-glass" id="comanda-details-card">
+                            <div class="card-header">
+                                <h3 id="comanda-title">Mesa # (Nenhuma Selecionada)</h3>
+                                <span class="badge" id="comanda-status-badge">Livre</span>
+                            </div>
+
+                            <div class="comanda-body" id="comanda-empty-state">
+                                <div class="empty-state">
+                                    <span>💁‍♂️</span>
+                                    <p>Clique em uma mesa para abrir a comanda, ver itens ou realizar novos pedidos.</p>
+                                </div>
+                            </div>
+
+                            <div class="comanda-body hidden" id="comanda-active-state">
+                                <div class="comanda-add-product-form">
+                                    <h4>Lançar Item</h4>
+                                    <div class="grid-2-fields">
+                                        <select id="comanda-product-select" class="form-control-styled">
+                                            <!-- Dynamic options -->
+                                        </select>
+                                        <input type="number" id="comanda-product-qty" min="1" value="1" style="width: 70px;">
+                                    </div>
+                                    <button class="btn btn-primary btn-full btn-small" onclick="addItemToComanda()">➕ Lançar na Comanda</button>
+                                </div>
+
+                                <div class="comanda-items-list-container">
+                                    <table class="table table-compact">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Qtd</th>
+                                                <th>Unit</th>
+                                                <th>Total</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody-comanda-itens">
+                                            <!-- Comanda Items -->
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="comanda-totals">
+                                    <div class="total-row main-total">
+                                        <span>Total Mesa:</span>
+                                        <span id="comanda-total-val">R$ 0,00</span>
+                                    </div>
+                                </div>
+
+                                <div class="comanda-actions">
+                                    <button class="btn btn-accent btn-full" id="btn-comanda-confirm" onclick="confirmComandaOrders()">
+                                        🍳 Enviar para Cozinha
+                                    </button>
+                                    <button class="btn btn-secondary btn-full" id="btn-comanda-bill" onclick="requestComandaBill()">
+                                        💵 Pedir Conta / Encerrar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: CAIXA -->
+            <section id="tab-caixa" class="tab-panel">
+                <div class="grid-cashier-tables">
+                    <div class="cashier-tables-list card card-glass">
+                        <div class="card-header">
+                            <h3>🛒 Mesas Aguardando Recebimento</h3>
+                        </div>
+                        <div class="pending-tables-grid" id="cashier-pending-tables">
+                            <!-- Tables looking for checkout -->
+                        </div>
+                    </div>
+
+                    <div class="cashier-payment-card card card-glass">
+                        <div class="card-header">
+                            <h3 id="cashier-bill-title">Mesa # (Selecione uma mesa ocupada)</h3>
+                        </div>
+
+                        <div id="cashier-empty-state">
+                            <div class="empty-state">
+                                <span>💵</span>
+                                <p>Selecione uma mesa à esquerda que deseja fechar e receber o pagamento.</p>
+                            </div>
+                        </div>
+
+                        <div class="hidden" id="cashier-active-state">
+                            <div class="receipt-summary-box">
+                                <table class="table table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Qtd</th>
+                                            <th>Preço Unit</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-receipt-itens">
+                                        <!-- Receipt rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="cart-totals">
+                                <div class="total-row main-total">
+                                    <span>Total a Pagar:</span>
+                                    <span id="cashier-total-val">R$ 0,00</span>
+                                </div>
+                            </div>
+
+                            <div class="payment-method-selector">
+                                <label for="cashier-payment-method">Forma de Pagamento Recebida</label>
+                                <select id="cashier-payment-method" class="form-control-styled">
+                                    <option value="Pix">📱 Pix (Recomendado)</option>
+                                    <option value="Cartão">💳 Cartão de Crédito/Débito</option>
+                                    <option value="Dinheiro">💵 Dinheiro (Espécie)</option>
+                                </select>
+                            </div>
+
+                            <div class="cart-actions-container">
+                                <button class="btn btn-accent btn-full btn-large" onclick="checkoutMesa()">
+                                    ✅ Confirmar Recebimento e Baixar Estoque
+                                </button>
+                                <button class="btn btn-secondary btn-full" onclick="cancelCashierSelection()">
+                                    Voltar
+                                </button>
+                            </div>
+                            
+                            <div id="checkout-notification" class="checkout-alert hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: CHAPEIRO -->
+            <section id="tab-chapeiro" class="tab-panel">
+                <div class="chapeiro-layout">
+                    <div class="chef-status-bar">
+                        <div class="chef-indicator">
+                            <span class="chef-badge-pulse"></span>
+                            <span class="chef-label">Cozinha Conectada (Fila de Comandas)</span>
+                        </div>
+                    </div>
+
+                    <div class="orders-kanban" id="orders-cook-container">
+                        <!-- Cook cards dynamic -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: AUTOTESTES -->
+            <section id="tab-testes" class="tab-panel">
+                <div class="grid-2-columns">
+                    <div class="card card-glass">
+                        <div class="card-header">
+                            <h3>🧪 Garantia de Qualidade (QA) - ISO/IEC 25010</h3>
+                        </div>
+                        <div class="qa-description">
+                            <p>Esta suíte executa testes automatizados baseados em regras de negócio críticas e na integridade reativa dos perfis operacionais configurados pelo Gerente:</p>
+                            
+                            <ul class="qa-rules-list">
+                                <li>
+                                    <strong>Segurança (Restrição de Acesso RBAC):</strong> Verifica se um usuário sem permissão é de fato impedido de navegar ou visualizar abas críticas de gerenciamento.
+                                </li>
+                                <li>
+                                    <strong>Confiabilidade (Estoque Crítico):</strong> Bloqueio automático de pedidos de mesas se os insumos necessários das fichas técnicas ultrapassarem a quantidade atual em estoque.
+                                </li>
+                                <li>
+                                    <strong>Adequação Funcional (Fórmula CMV):</strong> Validação matemática de que a precificação sugerida respeita a fórmula <code>Preço = CMV / 0.30</code> para todas as categorias de cardápio.
+                                </li>
+                            </ul>
+
+                            <div class="qa-actions">
+                                <button class="btn btn-accent btn-large" onclick="runAutomatedTests()">
+                                    🚀 Executar Suíte de Testes da ISO 25010
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- QA Indicators Results -->
+                        <div class="indicators-board section-margin-top">
+                            <h4>📈 Indicadores Medidos</h4>
+                            <div class="indicator-grid">
+                                <div class="indicator-box">
+                                    <span class="ind-title">Testes Aprovados</span>
+                                    <span class="ind-value" id="ind-test-pct">-%</span>
+                                    <span class="ind-target">Meta: 100%</span>
+                                </div>
+                                <div class="indicator-box">
+                                    <span class="ind-title">Tempo de Trânsito</span>
+                                    <span class="ind-value" id="ind-transit-time">- ms</span>
+                                    <span class="ind-target">Meta: &lt; 9000ms</span>
+                                </div>
+                                <div class="indicator-box">
+                                    <span class="ind-title">Funções Autoexplicativas</span>
+                                    <span class="ind-value">100%</span>
+                                    <span class="ind-target">Meta: 100%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid-row-gap-2">
+                        <!-- Test Scenarios Table -->
+                        <div class="card card-glass">
+                            <div class="card-header">
+                                <h3>📊 Roteiro de Testes Executados</h3>
+                            </div>
+                            <div class="table-container">
+                                <table class="table table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Cenário</th>
+                                            <th>Entrada</th>
+                                            <th>Esperado</th>
+                                            <th>Obtido</th>
+                                            <th>Situação</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-test-results">
+                                        <tr>
+                                            <td colspan="5" class="empty-state">Execute os testes para visualizar a tabela.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Console Logs -->
+                        <div class="card card-dark">
+                            <div class="card-header">
+                                <span>💻 Console de Execução do QA</span>
+                                <button class="btn btn-secondary btn-small" onclick="clearTestLogs()">Limpar Console</button>
+                            </div>
+                            <div class="console-box" id="test-console-logs">
+                                <div class="console-line text-muted">[info] Sistema pronto para testes de qualidade.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
