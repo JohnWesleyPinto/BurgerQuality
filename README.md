@@ -84,16 +84,3 @@ Acesse no navegador: **`http://localhost:8000`**
 npx serve .
 ```
 
-### Método 2: Execução Direta
-Dê duplo clique no arquivo [index.html](file:///home/john/Desktop/ESTUDO_PESSOAL/Quali_Software/index.html) para abri-lo diretamente no seu navegador.
-
----
-
-## 📊 Relatório Técnico ISO/IEC 25010
-
-O relatório técnico completo detalhando a garantia de qualidade de software pode ser acessado em [relatorio_tecnico.md](file:///home/john/Desktop/ESTUDO_PESSOAL/Quali_Software/relatorio_tecnico.md). Ele abrange:
-- **Seção A:** Planejamento e indicadores de qualidade.
-- **Seção B:** Avaliação de Adequação Funcional, Usabilidade, Confiabilidade, Segurança e Manutenibilidade, apontando limitações e prints.
-- **Seção C:** Resultados do roteiro de testes executado.
-- **Seção D:** Fórmulas matemáticas de QA para taxa de testes aprovados, latência e Clean Code.
-- **Seção E:** Parecer técnico final de aprovação com restrições de segurança física local.
